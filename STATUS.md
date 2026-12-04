@@ -1,6 +1,6 @@
 # P-018 ENS Agent Directory — 链上状态（已完成）
 
-更新：2026-12-05 05:05 CST。阶段 E 完成：4 个名字的 agent-endpoint 已更新为新隧道 URL 并经 Universal Resolver 实读验证。
+更新：2026-12-05 05:30 CST。阶段 F 完成：4 个名字的 agent-endpoint / agent-endpoint[mcp] 与 agent-context 里的 endpoints.mcp 已全部更新为稳定的 Cloudflare Worker URL 并经 Universal Resolver 实读验证。pinggy 临时隧道作废。
 本届 = Agentic Markets；ENS 赛道唯一：Best Integration of AI Agents with ENSv2 — $5,000
 （1st $2,000 / 2nd $1,500 / 3rd $1,000 / 4th $500）。0G 不是本届赞助商，未碰。
 
@@ -8,7 +8,7 @@
 - 地址：`0xA7Ae9CDB69Ea650F1fc28FC9cECbA7B9f1a7616E`（私钥只在本地 `.env`，600 权限，gitignored）
 - 资金：Google Cloud 水龙头免费领 0.05 Sepolia ETH（无真钱、无绑卡）
   - https://sepolia.etherscan.io/tx/0x1f82bd3137b907b28c8adfdb1c5500491fe9ba0c0e6165960f98a1ad78dae4ce（区块 12271694）
-- 全部链上操作后余额：0.049986 Sepolia ETH（Sepolia gas 价极低，39 笔交易共约 0.000014 ETH）
+- 全部链上操作后余额：0.049986 Sepolia ETH（Sepolia gas 价极低，43 笔交易共约 0.000014 ETH；阶段 F 的 4 笔 gas 低于余额显示精度，余额未变）
 
 ## 2. 已注册名字（Sepolia ENSv2）
 - 父名：`dreamscape-agents.eth`，到期 2027-12-04（expiry 1827953136），tokenId 53504118750496719595135922188163914527693473298664490336196162532876421693440
@@ -26,14 +26,14 @@
 ## 3. 每名记录（均经 Universal Resolver 实读验证通过）
 - 地址：测试钱包地址（setAddress，coin type 60）
 - `agent-context`：JSON（name / capabilities / chains ["sepolia"] / description / endpoints.mcp）
-- `agent-endpoint[mcp]` 与 `agent-endpoint`：`https://yellr-2a04-4e41-34-21a0--a8a7-a1a0.free.pinggy.net`（虚机重启后重起的新 pinggy 端点 URL，阶段 E 已更新，见 §4；见 §6 待办）
+- `agent-endpoint[mcp]` 与 `agent-endpoint`：`https://p-018-ens-agent-directory.dxiao0438.workers.dev`（Cloudflare Worker 稳定地址，阶段 F 已更新，见 §4；pinggy 临时 URL 已作废）
 - `agent-registration[<ERC-7930>][<agentId>]` = `1`（ENSIP-25）+ `agent-registration` JSON 展示键（registry / registryAddress / agentId / explorer）
 - `payment-preference`：MockUSDC 与原生 Sepolia ETH 的 ERC-7930 地址逗号拼接（ENSIP-31 草案，本目录约定格式）
 - `payment-asset` = `MockUSDC`，`payment-chain` = `sepolia`
 - `account[0x0001000003aa36a700][0]`：测试钱包地址 20 字节（ENSIP-24 data 记录，setData 写入）
 - 父名另有 fleet agent-context（含 3 个子名列表）
 
-## 4. 交易全表（35 笔，全部 Success）
+## 4. 交易全表（43 笔，全部 Success）
 ### 阶段 A — 父名注册
 | 步骤 | 交易 |
 |---|---|
@@ -95,22 +95,30 @@
 | scout1.dreamscape-agents.eth | https://sepolia.etherscan.io/tx/0x82cf32fdb55b1934d60b52196a4d972a6ede8cee6c7313abcc8d381ac14447ac |
 更新后经 `scripts/verify-live.mjs` 对 4 个名字逐一实读验证：两键均为新 URL。余额 0.049986 Sepolia ETH。
 
+### 阶段 F — endpoint + agent-context 更新为 Worker 稳定 URL（2026-12-05 05:27 CST）
+Cloudflare Worker 已部署并验证通过（https://p-018-ens-agent-directory.dxiao0438.workers.dev）；pinggy 隧道约 06:01 过期。本阶段用父名持有者 setRecords 各发 1 笔 multicall（3 个 setText：`agent-endpoint`、`agent-endpoint[mcp]`、`agent-context`），把 4 个名字全部更新为 Worker URL；`agent-context` 是先实读现有 JSON、只把 `endpoints.mcp` 换成 Worker URL、其他字段原样保留。脚本 `scripts/stage-f-update-endpoint-worker.mjs`；`scripts/lib.mjs` 的 `ENDPOINT_URL` 常量已同步改为 Worker URL。父名 fleet `agent-context` 经实读确认不含端点 URL，无需更新。
+| 名字 | 交易 |
+|---|---|
+| researcher.dreamscape-agents.eth | https://sepolia.etherscan.io/tx/0x32cf113897647b52735f28977d87df5a156b8113c2e7244929497474a86ab16d |
+| trader.dreamscape-agents.eth | https://sepolia.etherscan.io/tx/0xd88d236f902afb4f946bcddf634edb3894928ae173cbfc315958fd040ccc0aad |
+| curator.dreamscape-agents.eth | https://sepolia.etherscan.io/tx/0x10771126b0e0c79c01c0a1a59851b13a1416db3e8c5a5e734afba65cc345efd0 |
+| scout1.dreamscape-agents.eth | https://sepolia.etherscan.io/tx/0x758f97b625320d45dcdd78f75aee6b96158d6b56fb87eb42bd713f843fe40c10 |
+更新后经 `scripts/verify-live.mjs` + 全量实读对 4 个名字逐一验证：`agent-endpoint`、`agent-endpoint[mcp]` 与 `agent-context` 里的 `endpoints.mcp` 均为 Worker URL。余额 0.049986 Sepolia ETH。
+
 ## 5. 委托实测（grantSetterRoles，行为验证通过）
 - 授权交易见上表；委托地址为全新生成、无资金地址（私钥未保存、未使用）。
 - 模拟调用验证：委托地址能改 `agent-context`（通过），改 `description` 被 revert（0x4b27a133，应为 EACUnauthorizedAccountRoles）；父名持有者两键都能改。
 - 映射说明：PermissionedResolver 的委托原语就是 `grantSetterRoles(setter calldata, account)`；PublicResolverV2 上对应的原语是 `approve(node, delegate, true)`。本项目用前者。
 
 ## 6. 已知问题与待办（提交前）
-1. **agent-endpoint 还是 pinggy 临时 URL**（当前新隧道约 2026-12-05 06:01 过期；旧隧道 URL `https://asbue-87-81-233-73.free.pinggy.net` 已于虚机重启后死亡，阶段 E 已把记录更新为新 URL）。Cloudflare Worker 部署好后，须把 4 个名字（父名无 endpoint 键，3 子名 + scout1）的 `agent-endpoint` 与 `agent-endpoint[mcp]` 各发一笔 multicall 更新为 Worker URL（每名 1 笔，共 4 笔，gas 极低；做法同阶段 E，`scripts/stage-e-update-endpoint.mjs` 改 URL 即可）。Worker 部署件在 `worker/`，部署步骤见 `docs/cloudflare-worker.md`（Cloudflare 定夺已在老板那挂着，见父级；不要再单独发请求）。
-   另注意：`agent-context` JSON 里内嵌的 `endpoints.mcp` 仍是旧隧道 URL（阶段 E 只更新了两个 endpoint 键，未动 context），`lib.mjs` 的 `ENDPOINT_URL` 常量也仍是旧 URL；Worker 部署好后更新 endpoint 记录时，应顺带把 4 个名字的 `agent-context` 一并刷新为 Worker URL。
+1. **已闭环（2026-12-05 05:27）：endpoint 已是 Worker 稳定 URL。**Cloudflare Worker 已部署并验证通过，阶段 F 已把 4 个名字（3 子名 + scout1）的 `agent-endpoint`、`agent-endpoint[mcp]` 与 `agent-context` 里的 `endpoints.mcp` 全部更新为 `https://p-018-ens-agent-directory.dxiao0438.workers.dev` 并实读验证；`lib.mjs` 的 `ENDPOINT_URL` 常量已同步。pinggy 临时 URL（yellr 端点 / jcepr 前端，约 06:01 过期；更早的 asbue 已死）不再使用。Worker 部署件在 `worker/`，部署状态见 `docs/cloudflare-worker.md`（父级维护，不要重复部署或改它）。
 2. **PublicResolverV2 走不通（已实测）**：`canModifyName` 对名字持有者返回 false，setText/setAddr 与 multicall 均 revert。ENSv2 的正确写法是 per-account PermissionedResolver（本项目已改用并验证通过）。不要再把名字指回 PublicResolverV2。
 3. `payment-preference` 的编码是本目录约定（逗号拼接 ERC-7930），ENSIP-31 仍为草案，未最终定稿——README/提交说明中如实写明。
 4. 首次跑 `stage-a-register.mjs` 时 commit 的 referrer 曾误用 20 字节零地址（应为 bytes32 零值），已修；commit 本身成功，register 用同一 secret 完成，无遗留问题。
 5. 水龙头：多路被卡后，只有 Google Cloud Web3 水龙头经老板桌面 Chrome 浏览器领到币（0.05 ETH，交易见 §1）；Alchemy 备选未用上。
 
 ## 7. 文件
-- `scripts/lib.mjs`（共享库）、`stage-a-register.mjs`、`stage-a2-register.mjs`、`stage-b-subnames.mjs`、`stage-b2-resolver.mjs`、`stage-c-erc8004.mjs`、`stage-d-delegate.mjs`、`spawn-agent.mjs`（`node spawn-agent.mjs <subname> [description]`）、`probe-resolver.mjs`、`probe-delegate.mjs`、`check-readonly.mjs`、`gen-wallet.mjs`
+- `scripts/lib.mjs`（共享库，`ENDPOINT_URL` 已是 Worker 地址）、`stage-a-register.mjs`、`stage-a2-register.mjs`、`stage-b-subnames.mjs`、`stage-b2-resolver.mjs`、`stage-c-erc8004.mjs`、`stage-d-delegate.mjs`、`stage-e-update-endpoint.mjs`、`stage-f-update-endpoint-worker.mjs`、`spawn-agent.mjs`（`node spawn-agent.mjs <subname> [description]`）、`probe-resolver.mjs`、`probe-delegate.mjs`、`check-readonly.mjs`、`verify-live.mjs`、`proxy-connect.py`（隧道代理，仓库持久化）、`gen-wallet.mjs`
 - `scripts/abis/*.json`（官方 ABI）
 - `.env`（私钥，600 权限，gitignored）
 - 运行状态（secret、tx hashes）只在 `/tmp/p018-state.json`，不进仓库
-- 提醒（2026-12-05 05:07 交付准备）：`agent-context` JSON 与 `lib.mjs` 的 `ENDPOINT_URL` 常量仍是旧隧道地址，本次未改；等 Worker 部署时连同 endpoint 记录一起刷新（见 §6.1）。

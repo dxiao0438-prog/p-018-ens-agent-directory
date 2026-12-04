@@ -6,16 +6,17 @@
 （1st $2,000 / 2nd $1,500 / 3rd $1,000 / 4th $500）。演示脚本要求 2–4 分钟，
 live demo 公开链接为必须项（光视频不够格）。0G 不是本届赞助商。
 
-## 公开 URL（实测公网可达，免费 pinggy 隧道，60 分钟过期）
+## 公开 URL（Cloudflare Worker，稳定地址，前端 + 端点合一）
 
-- **端点：https://yellr-2a04-4e41-34-21a0--a8a7-a1a0.free.pinggy.net**
-- **前端：https://jcepr-2a04-4e41-20-966--12fd-8966.free.pinggy.net**
+- **https://p-018-ens-agent-directory.dxiao0438.workers.dev**
 
-链上 `agent-endpoint` 记录已更新为端点 URL（上），2026-12-05 05:04 CST 经 4 笔交易更新并实读验证。
-旧 URL `https://asbue-87-81-233-73.free.pinggy.net` 与旧前端
-`https://pwpgb-87-81-229-24.free.pinggy.net` 已随虚机重启过期失效。
-当前隧道约在北京时间 2026-12-05 06:01 过期，重起方法见 `docs/test-evidence.md` 第 4 节
-（重起后 URL 会变，记录须随之更新；更新脚本 `scripts/stage-e-update-endpoint.mjs`）。
+链上 `agent-endpoint` 与 `agent-endpoint[mcp]` 记录已更新为该 Worker URL，2026-12-05 05:27 CST
+经 4 笔交易更新并实读验证；各名 `agent-context` 里内嵌的 `endpoints.mcp` 也已一并刷新。
+pinggy 临时隧道已作废：端点 `https://yellr-2a04-4e41-34-21a0--a8a7-a1a0.free.pinggy.net` 与前端
+`https://jcepr-2a04-4e41-20-966--12fd-8966.free.pinggy.net` 约 2026-12-05 06:01 过期；
+更早的 `https://asbue-87-81-233-73.free.pinggy.net` 与
+`https://pwpgb-87-81-229-24.free.pinggy.net` 已随虚机重启过期失效。隧道重起方法见
+`docs/test-evidence.md` 第 4 节（仅作备份；当前以 Worker 为准）。
 
 ## 目录结构
 
@@ -64,7 +65,7 @@ PUBLIC_URL=https://xxx.free.pinggy.net npm start
 工具（全部实时取数，绝不写死）：
 
 - **time**：调用时服务器现取的 UTC 时间。
-- **crypto-price**：调用时现取 CoinGecko 公开免费免 key 接口
+- **crypto-price**：调用时现取公开免费免 key 价格接口（Coinbase 优先，CoinGecko 备用；CoinGecko 从 Workers 边缘出口报 403，已实测）
   `https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd`
   返回当时价格 + 时间戳；上游失败返回明确错误（502 `UPSTREAM_ERROR`），不伪造数据。
 
@@ -117,6 +118,7 @@ https://sepolia.etherscan.io/tx/0x9ad84d1175fdfd6f49a8caec6a38949727e61283a1e618
 Spawn 实测：`scripts/spawn-agent.mjs scout1` 已签发 `scout1.dreamscape-agents.eth` 并写好记录，
 https://sepolia.etherscan.io/tx/0x1c610fd04c21f6bd3404e1f43bab2b427915d7a4e4b0581af076344ef70ff785
 
-全部 39 笔交易与最终验证见 `STATUS.md` §4。注意：当前 `agent-endpoint` 是 pinggy 临时 URL
-（约 2026-12-05 06:01 过期），Cloudflare Worker 部署好后会再发交易更新为稳定地址；
-届时 `agent-context` 里内嵌的旧端点 URL 也会一并刷新。
+全部 43 笔交易与最终验证见 `STATUS.md` §4。`agent-endpoint` 与 `agent-context` 里的
+`endpoints.mcp` 均已更新为稳定的 Worker 地址
+`https://p-018-ens-agent-directory.dxiao0438.workers.dev`（2026-12-05 05:27 CST，
+阶段 F，4 笔交易，实读验证通过）。
