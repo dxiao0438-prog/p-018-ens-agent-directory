@@ -4,20 +4,26 @@
 60 分钟就过期的 pinggy 免费隧道（两条隧道约 2026-12-05 05:28–05:30 CST
 过期）。本届要求 live demo 链接在评审时仍可用，光视频不够格。
 
-## 状态：被权限挡住，未部署，未改动任何东西
+## 状态：已部署并验证通过（2026-12-05 05:21 CST）
 
-- 账号已确认：`Dxiao0438@gmail.com's Account`（单个账号，
-  `8025271e6f15c706242f2063f2c595b1`），连接状态 connected。
-- 该连接**没有任何 Workers 权限**：`GET /accounts/{id}/workers/subdomain`
-  与 `GET /accounts/{id}/workers/scripts` 均返回 HTTP 403，Cloudflare 原文：
-  “This connection was not granted a scope this endpoint accepts. Reconnect
-  and grant one of: `workers-scripts.admin` / `workers-scripts.edit` /
-  `workers-scripts.write` …”。
-- 因此**无法部署 Worker**，除非老板重新走 Cloudflare 授权并勾选 Workers
-  权限（`workers-scripts:write` 或 `edit` 即可部署；不要勾多余权限）。
-  这一步须老板本人操作，本线不自行走授权流程。
-- **Cloudflare 上未创建、未修改、未删除任何资源**（无 Worker、无 DNS、
-  无 Zone 改动）。pinggy 隧道与本地服务未动，仍是当前 live demo 备份。
+- 老板 05:08 在设置里断开、05:14 左右重新授权后，连接拿到 Workers 权限：
+  `GET /accounts/{id}/workers/scripts` 成功（列出既有 `dreamscape-site`），
+  未动既有资源。注意：authorize-url 返回的 scope 只写 account:read +
+  user:read，但实际调用 Workers 接口已通——重连确实拿到了权限。
+- Worker `p-018-ens-agent-directory` 已部署（deployment_id
+  `da2228cff2e043059ad1721275603a5c`），公开地址
+  `https://p-018-ens-agent-directory.dxiao0438.workers.dev`。
+  注意：刚部署完公开地址报 1042，原因是该 Worker 的 workers.dev 子域默认
+  `enabled: false`，已用 `POST .../workers/scripts/{name}/subdomain
+  {"enabled": true}` 打开（同时打开了 previews），随后 /health 通。
+  部署脚本：`scripts/deploy-worker.py`（可重复部署）。
+- crypto-price 上游已换：CoinGecko 从 Workers 边缘出口报 403（虚机出口正常，
+  实测 $1523.04），改为 Coinbase exchange-rates 优先、CoinGecko 备用；
+  Worker 实测返回 $1516.22（source coinbase），server/index.js 与
+  worker.template.js 已同步改。
+- 待办：链上 4 个名字的 agent-endpoint 记录与 agent-context 改为 Worker URL
+  （已派更新员），提交的 live demo 链接用 Worker 地址；pinggy 隧道只作备份，
+  约 06:01 过期后可停。
 
 ## 已备好的部署件（权限一到即可部署）
 

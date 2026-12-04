@@ -13,17 +13,16 @@ ENS Agent Directory
 
 ## 简介（英文，约 120 词，150 词上限内）
 
-ENS Agent Directory is a fleet directory for AI agents on ENSv2 (Sepolia). Each agent gets a subname under dreamscape-agents.eth with machine-readable records: agent-context (capabilities), agent-endpoint / agent-endpoint[mcp] (live MCP endpoint), agent-registration (ERC-8004 link), and payment-preference (ERC-7930). A public discovery page resolves any ENS name through the Sepolia Universal Resolver and calls the agent's MCP tools live — time and CoinGecko ETH price, fetched at call time, never hardcoded. A fleet can spawn new subnames (script-verified: scout1), delegate record-editing rights via Enhanced Access Control (grantSetterRoles, behavior-tested), and link each agent to the on-chain ERC-8004 registry. All 39 transactions are real Sepolia transactions.
+ENS Agent Directory is a fleet directory for AI agents on ENSv2 (Sepolia). Each agent gets a subname under dreamscape-agents.eth with machine-readable records: agent-context (capabilities), agent-endpoint / agent-endpoint[mcp] (live MCP endpoint), agent-registration (ERC-8004 link), and payment-preference (ERC-7930). A public discovery page resolves any ENS name through the Sepolia Universal Resolver and calls the agent's MCP tools live — time and live ETH price, fetched at call time, never hardcoded. A fleet can spawn new subnames (script-verified: scout1), delegate record-editing rights via Enhanced Access Control (grantSetterRoles, behavior-tested), and link each agent to the on-chain ERC-8004 registry. All 43 transactions are real Sepolia transactions.
 
 ## Live demo 链接
 
-- 前端（当前 pinggy 临时地址，约 2026-12-05 06:01 CST 过期）：https://jcepr-2a04-4e41-20-966--12fd-8966.free.pinggy.net
-- 端点：https://yellr-2a04-4e41-34-21a0--a8a7-a1a0.free.pinggy.net
-- 注意：提交前若 Cloudflare Worker 已部署，live demo 链接须换成 Worker 稳定地址，并同步更新链上 agent-endpoint 记录（见下“诚实说明”）。
+- 前端 + 端点（Cloudflare Worker，稳定地址，已验证 /health、agent.json、MCP time 与 crypto-price 实时取价均通过）：https://p-018-ens-agent-directory.dxiao0438.workers.dev
+- 链上 `agent-endpoint` / `agent-endpoint[mcp]` 与各名 `agent-context` 里的 `endpoints.mcp` 已全部更新为该 Worker 地址（2026-12-05 05:27 CST，阶段 F，4 笔交易，实读验证通过）。pinggy 临时隧道已作废，不再使用。
 
 ## GitHub 链接
 
-待 push 后填（本地仓库已 commit，未 push；公开仓地址待父级安排 push 后补）。
+https://github.com/dxiao0438-prog/p-018-ens-agent-directory（公开仓，2026-12-05 05:38 上传完成，38 个文件已核对）。
 
 ## 演示视频链接
 
@@ -46,11 +45,11 @@ ENS Agent Directory is a fleet directory for AI agents on ENSv2 (Sepolia). Each 
 - ERC-8004：researcher 11636（https://sepolia.etherscan.io/tx/0x52dd7421c1467a2f9819bedbac64321690d61071f226871be426302e5251edef）、trader 11638（https://sepolia.etherscan.io/tx/0x66789a42e75db2f362a6eccc0c80cc581aa63b99dd4ae4b0a2b4ec68da97c9e1）、curator 11639（https://sepolia.etherscan.io/tx/0x0e524c7c14b7d2d79aa8c7ceffc1f4febad8d14602cefbb9d2b144b704f95d2a）
 - 委托：`grantSetterRoles`（https://sepolia.etherscan.io/tx/0x9ad84d1175fdfd6f49a8caec6a38949727e61283a1e6186882c3aac4ccad0b10）
 - Spawn 实测：`scout1.dreamscape-agents.eth`（https://sepolia.etherscan.io/tx/0x1c610fd04c21f6bd3404e1f43bab2b427915d7a4e4b0581af076344ef70ff785）
-- 全部 39 笔交易见 `STATUS.md` §4；余额 0.049986 Sepolia ETH（水龙头 0.05 ETH，未动真钱）。
+- 全部 43 笔交易见 `STATUS.md` §4；余额 0.049986 Sepolia ETH（水龙头 0.05 ETH，未动真钱）。
 
 ## 诚实说明（提交说明里如实写，不藏）
 
 1. `payment-preference` 的编码是本目录约定（逗号拼接 ERC-7930 地址），ENSIP-31 仍为草案，未最终定稿。
-2. 当前 live demo 用 pinggy 免费临时隧道（60 分钟过期），Cloudflare Worker 部署好后会换成稳定地址并再发交易更新链上 `agent-endpoint` 记录；届时 `agent-context` 里内嵌的旧端点 URL 也一并刷新（`lib.mjs` 的 `ENDPOINT_URL` 常量目前仍是旧隧道地址）。
+2. live demo 已换成 Cloudflare Worker 稳定地址（https://p-018-ens-agent-directory.dxiao0438.workers.dev），链上 `agent-endpoint` / `agent-endpoint[mcp]` 与各名 `agent-context` 里的 `endpoints.mcp` 已于 2026-12-05 05:27 CST 全部更新为该地址并实读验证（阶段 F，4 笔交易）；`scripts/lib.mjs` 的 `ENDPOINT_URL` 常量已同步改为 Worker 地址。pinggy 临时隧道已过期作废，不再使用。
 3. `/fleet/spawn` 端点在未接签名器时诚实返回 501（不伪造成功）；spawn 新子名目前由 `scripts/spawn-agent.mjs` 脚本完成并已在链上实测（scout1）。
 4. 全部在 Sepolia 测试网完成，未用主网、未花真钱、未用老板的钱包或私钥（测试钱包为全新生成，仅用于本次黑客松）。
