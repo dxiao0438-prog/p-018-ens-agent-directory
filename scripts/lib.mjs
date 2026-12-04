@@ -35,7 +35,7 @@ export const ZERO32 = '0x' + '00'.repeat(32); // bytes32 零值：makeCommitment
 export const LABEL = 'dreamscape-agents';
 export const PARENT = 'dreamscape-agents.eth';
 export const DURATION = 31536000n; // 1 年
-export const ENDPOINT_URL = 'https://asbue-87-81-233-73.free.pinggy.net';
+export const ENDPOINT_URL = 'https://p-018-ens-agent-directory.dxiao0438.workers.dev';
 export const ALL_ROLES = 0x1111111111111111111111111111111111111111111111111111111111111111n;
 // ERC-7930 (ENSIP-19) 地址：0001|0000|03|aa36a7|14|<20 字节地址>
 export const ERC7930 = {
