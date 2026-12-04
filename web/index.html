@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-018 ENS Agent Directory — 发现页</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  input[type=text] { width: 100%; padding: .6rem; font-size: 1rem; box-sizing: border-box; }
+  button { padding: .6rem 1.2rem; font-size: 1rem; margin-top: .5rem; cursor: pointer; }
+  .row { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; flex-wrap: wrap; }
+  .row label { font-size: .9rem; color: #555; }
+  .row input { flex: 1; min-width: 200px; padding: .45rem; font-size: .95rem; }
+  pre { background: #f4f4f4; padding: .8rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; border-radius: 6px; }
+  .ok { color: #0a7d2c; } .err { color: #b00020; } .muted { color: #666; font-size: .9rem; }
+  section { margin-top: 1.5rem; }
+  .example { margin-right: .4rem; }
+</style>
+</head>
+<body>
+<h1>P-018 ENS Agent Directory — 发现页</h1>
+<p class="muted">
+  输入任意 ENS 名，页面经 <b>Sepolia ENSv2 Universal Resolver</b> 实时链上解析（viem，CDN 加载），
+  再实际请求该名字 agent-endpoint 记录里的 MCP 端点。展示：地址、agent-context、
+  agent-endpoint、ERC-8004 agent-registration 注册信息、偏好收款资产与链（payment-asset /
+  payment-chain）、以及端点 live agent.json 能力公布。所有数据均为实时查询结果，不写死。
+</p>
+
+<section>
+  <label for="name">ENS 名字</label>
+  <input id="name" type="text" value="vitalik.eth" placeholder="例如 vitalik.eth" spellcheck="false">
+  <div>
+    <button id="go">查询</button>
+    <span class="muted">示例：</span>
+    <button class="example" data-name="vitalik.eth">vitalik.eth</button>
+    <button class="example" data-name="ens.eth">ens.eth</button>
+    <button class="example" data-name="nick.eth">nick.eth</button>
+  </div>
+  <div class="row">
+    <label for="endpoint">MCP 端点（默认本地，解析到 agent-endpoint 记录后自动替换）</label>
+    <input id="endpoint" type="text" value="http://localhost:8787" spellcheck="false">
+  </div>
+  <p class="muted">启动方式：<code>npx serve web -l 3000</code> 后打开 http://localhost:3000，或直接用浏览器打开本文件。需要联网（CDN 加载 viem + Sepolia 公共 RPC）。</p>
+</section>
+
+<section>
+  <h2>1. 链上解析（Sepolia ENSv2）</h2>
+  <pre id="ens">尚未查询。</pre>
+</section>
+
+<section>
+  <h2>2. 能力公布（agent.json / A2A + MCP）</h2>
+  <pre id="caps">尚未查询。</pre>
+</section>
+
+<section>
+  <h2>3. 端点实时调用</h2>
+  <pre id="mcp">尚未查询。</pre>
+</section>
+
+<section>
+  <h2>4. 舰队：spawn 新子名 agent（演示）</h2>
+  <p class="muted">
+    发子名是链上写操作，须父名持有者签名。本端点不存私钥、不会伪造成功；
+    未接签名器时后端如实返回 501，页面原样展示。签名器由链上那路接通后，此表单即刻可用。
+  </p>
+  <div class="row">
+    <label for="subname">子名</label>
+    <input id="subname" type="text" value="scout1" spellcheck="false">
+    <label for="parent">父名</label>
+    <input id="parent" type="text" value="" placeholder="父 ENS 名，如 myagent.eth" spellcheck="false">
+    <button id="spawn">Spawn 子名 agent</button>
+  </div>
+  <pre id="fleet">尚未操作。</pre>
+</section>
+
+<script type="module">
+import { createPublicClient, http, fallback } from "https://esm.sh/viem@2.38.3";
+import { sepolia } from "https://esm.sh/viem@2.38.3/chains";
+
+// 公共 Sepolia RPC（免 key），按顺序回退。
+const RPCS = [
+  "https://ethereum-sepolia-rpc.publicnode.com",
+  "https://rpc.sepolia.org",
+  "https://rpc2.sepolia.org",
+  "https://eth-sepolia.public.blastapi.io",
+  "https://sepolia.drpc.org",
+];
+const client = createPublicClient({
+  chain: sepolia,
+  transport: fallback(RPCS.map((u) => http(u, { timeout: 20_000 }))),
+});
+
+const $ = (id) => document.getElementById(id);
+const show = (el, obj) => { el.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2); };
+const tryJson = (s) => { try { return JSON.parse(s); } catch { return s; } };
+
+async function resolveName(name) {
+  const out = { name, network: "sepolia", resolver: "ENSv2 Universal Resolver (viem getEnsAddress/getEnsText)", queried_at: new Date().toISOString() };
+  try {
+    out.address = await client.getEnsAddress({ name });
+  } catch (e) { out.address_error = String(e.message || e).slice(0, 300); }
+  // Text records, each read live from the chain. Missing record => null (not an error).
+  // agent-context / agent-endpoint: agent metadata + MCP endpoint.
+  // agent-registration: ERC-8004 registration info (registry id etc., written by the chain lane).
+  // payment-asset / payment-chain: preferred payment asset & chain.
+  const keys = ["agent-context", "agent-endpoint", "agent-registration", "payment-asset", "payment-chain"];
+  for (const key of keys) {
+    try {
+      const v = await client.getEnsText({ name, key });
+      out[key] = v === null ? null : tryJson(v);
+      out[`${key}_raw`] = v;
+    } catch (e) { out[`${key}_error`] = String(e.message || e).slice(0, 300); }
+  }
+  // Chain-verification hint for ERC-8004: point at the Sepolia explorer page
+  // for the resolved address so a reviewer can verify the record on-chain.
+  if (out.address) {
+    out.verify_onchain = `https://sepolia.etherscan.io/address/${out.address}`;
+    out.ens_app = `https://sepolia.app.ens.domains/${name}`;
+  }
+  return out;
+}
+
+// 从 agent-endpoint 记录里抽出 MCP 端点 URL：支持 JSON {"mcp": "..."}、
+// {"agent-endpoint": ...}、纯 URL 字符串等形式；抽不到就沿用输入框里的值。
+function extractEndpointUrl(parsed) {
+  if (!parsed) return null;
+  if (typeof parsed === "string" && /^https?:\/\//.test(parsed)) return parsed;
+  if (typeof parsed === "object") {
+    for (const k of ["mcp", "url", "endpoint", "agent-endpoint"]) {
+      const v = parsed[k];
+      if (typeof v === "string" && /^https?:\/\//.test(v)) return v;
+    }
+    if (parsed.mcp && typeof parsed.mcp === "object" && typeof parsed.mcp.url === "string") return parsed.mcp.url;
+  }
+  return null;
+}
+
+async function callEndpoint(base) {
+  const out = { endpoint: base, queried_at: new Date().toISOString() };
+  const clean = base.replace(/\/+$/, "");
+  try {
+    const r = await fetch(`${clean}/health`);
+    out.health_status = r.status;
+    out.health = await r.json();
+  } catch (e) { out.health_error = `调 /health 失败: ${String(e.message || e).slice(0, 300)}`; return out; }
+  // Capability announcement: fetch the live agent card (A2A discovery + MCP list).
+  try {
+    const r = await fetch(`${clean}/.well-known/agent.json`);
+    out.agent_card = await r.json();
+  } catch (e) { out.agent_card_error = `取 agent.json 失败: ${String(e.message || e).slice(0, 300)}`; }
+  for (const tool of ["time", "crypto-price"]) {
+    try {
+      const r = await fetch(`${clean}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: tool, arguments: {} } }),
+      });
+      const j = await r.json();
+      out[tool] = j.result?.structuredContent ?? j.result ?? j.error ?? j;
+    } catch (e) { out[`${tool}_error`] = `调 ${tool} 失败: ${String(e.message || e).slice(0, 300)}`; }
+  }
+  return out;
+}
+
+async function spawnFleet() {
+  const sub = $("subname").value.trim();
+  const parent = $("parent").value.trim() || $("name").value.trim();
+  if (!sub || !parent) { show($("fleet"), "请填写子名与父名。"); return; }
+  const base = $("endpoint").value.trim().replace(/\/+$/, "");
+  show($("fleet"), `正在请求 ${base}/fleet/spawn：${sub}.${parent} …`);
+  try {
+    const r = await fetch(`${base}/fleet/spawn`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ subname: sub, parent }),
+    });
+    show($("fleet"), { http_status: r.status, ...(await r.json()) });
+  } catch (e) {
+    show($("fleet"), `调 /fleet/spawn 失败: ${String(e.message || e).slice(0, 300)}`);
+  }
+}
+
+async function run() {
+  const name = $("name").value.trim();
+  if (!name) { show($("ens"), "请先输入 ENS 名字。"); return; }
+  show($("ens"), "正在 Sepolia ENSv2 链上解析 " + name + " …");
+  show($("caps"), "等待链上解析完成…");
+  show($("mcp"), "等待链上解析完成…");
+  const ens = await resolveName(name);
+  show($("ens"), ens);
+  const fromRecord = extractEndpointUrl(ens["agent-endpoint"]);
+  const base = fromRecord || $("endpoint").value.trim();
+  if (fromRecord) $("endpoint").value = fromRecord;
+  if (!$("parent").value.trim()) $("parent").value = name;
+  show($("caps"), "正在取端点 agent.json …");
+  show($("mcp"), "正在请求端点 " + base + " …");
+  const mcp = await callEndpoint(base);
+  show($("caps"), mcp.agent_card ?? { error: mcp.agent_card_error ?? "未取到 agent.json" });
+  show($("mcp"), mcp);
+}
+
+$("go").addEventListener("click", run);
+$("spawn").addEventListener("click", spawnFleet);
+document.querySelectorAll(".example").forEach((b) =>
+  b.addEventListener("click", () => { $("name").value = b.dataset.name; run(); }));
+$("name").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+</script>
+</body>
+</html>
