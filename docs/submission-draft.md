@@ -1,7 +1,7 @@
 # ETHGlobal Agentic Markets 提交草稿（ENS 赛道）
 
 > 状态：草稿，未提交。提交截止北京时间 2026-12-07 周一 01:00（2026-12-06 12:00 ET）。
-> 占位项（GitHub 链接、视频链接、队员联系方式）待补齐后才能提交。
+> 占位项（队员联系方式 Telegram/X）待补齐后才能提交；视频链接已填。
 
 ## 赛道
 
@@ -22,11 +22,11 @@ ENS Agent Directory is a fleet directory for AI agents on ENSv2 (Sepolia). Each 
 
 ## GitHub 链接
 
-https://github.com/dxiao0438-prog/p-018-ens-agent-directory（公开仓，2026-12-05 05:38 上传完成，38 个文件已核对）。
+https://github.com/dxiao0438-prog/p-018-ens-agent-directory（公开仓，2026-12-05 05:42 补传完成，40 个文件已核对，与本地一致）。
 
 ## 演示视频链接
 
-待录制上传后填（分镜脚本见 `docs/demo-script.md`，2–4 分钟，目标约 3:00）。
+https://www.youtube.com/watch?v=qm-f5jCKSOM（Unlisted 不公开列出，2026-12-05 上传，频道“冬晓”；成片 2:58.5，1280×720，终版文件 `video/p-018-demo-final.mp4`；分镜脚本见 `docs/demo-script.md`）。
 
 ## AI 生成代码声明（照 README 口径）
 
